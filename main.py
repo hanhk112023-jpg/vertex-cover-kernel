@@ -95,12 +95,16 @@ def alpha_medium(n, adj):
     """Branch and bound pruned by a greedy clique-cover bound."""
     best = [greedy_alpha(n, adj)]
 
-    def clique_cover_bound(mask):
+    def clique_cover_bound(mask, limit):
         # Partition the vertices left into cliques greedily; an
         # independent set takes at most one vertex from each clique.
+        # The caller only needs to know whether the count passes
+        # ``limit``, so stop as soon as it does.
         cliques = 0
         while mask:
             cliques += 1
+            if cliques > limit:
+                return cliques
             bit = mask & -mask
             vertex = bit.bit_length() - 1
             candidates = adj[vertex] & mask
@@ -137,7 +141,7 @@ def alpha_medium(n, adj):
                 break
             taken += 1
             mask &= ~((adj[leaf] & mask) | (1 << leaf))
-        if taken + clique_cover_bound(mask) <= best[0]:
+        if taken + clique_cover_bound(mask, best[0] - taken) <= best[0]:
             return
         search(mask & ~((adj[branch] & mask) | (1 << branch)), taken + 1)
         search(mask ^ (1 << branch), taken)
